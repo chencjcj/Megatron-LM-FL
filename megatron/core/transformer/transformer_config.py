@@ -479,6 +479,14 @@ class TransformerConfig(ModelParallelConfig):
     gdn_gated_output_norm_fusion: bool = False
     """Fuse GatedDeltaNet output RMSNorm and SiLU gating with a Triton kernel."""
 
+    ######## FlagScale Begin ########
+    gdn_native_gva: bool = False
+    """Pass GatedDeltaNet query/key with num_key_heads heads to the gated delta rule kernel
+    instead of repeat_interleave'ing them to num_value_heads. The kernel must support grouped
+    value attention natively (fla's chunk_gated_delta_rule does); the torch fallback used in
+    deterministic mode always gets the repeated heads. Same math, fewer copies."""
+    ######## FlagScale End ########
+
     linear_conv_kernel_dim: Optional[int] = 4
     """Conv kernel dimension for the gated delta net."""
 
@@ -993,6 +1001,15 @@ class TransformerConfig(ModelParallelConfig):
     """The type of token dispatcher to use. The default is 'allgather'.
     Options are 'allgather','alltoall' and 'flex'."""
 
+    ######## FlagScale Begin ########
+    moe_alltoall_dedup: bool = False
+    """With moe_token_dispatcher_type='alltoall', send each token once per destination EP rank
+    (with its local-expert routing mask and probs) instead of once per selected expert. With
+    256 experts on 8 ranks and top-8 routing this removes ~1/3 of the dispatch and combine
+    bytes. Only takes effect with expert_tensor_parallel_size=1, EP > 1, no token dropping
+    or padding and moe_permute_fusion=False; otherwise the regular alltoall path runs."""
+    ######## FlagScale End ########
+
     moe_enable_deepep: bool = False
     """[Experimental] Enable DeepEP for efficient token dispatching and combine in MoE models."""
 
@@ -1478,6 +1495,15 @@ class TransformerConfig(ModelParallelConfig):
             and self.experimental_attention_variant != "gated_delta_net"
         ):
             raise ValueError("gdn_gated_output_norm_fusion requires gated_delta_net attention.")
+
+        ######## FlagScale Begin ########
+        if self.gdn_native_gva and self.experimental_attention_variant != "gated_delta_net":
+            raise ValueError("gdn_native_gva requires gated_delta_net attention.")
+        if self.moe_alltoall_dedup and self.moe_token_dispatcher_type != "alltoall":
+            raise ValueError("moe_alltoall_dedup requires moe_token_dispatcher_type='alltoall'.")
+        if self.fused_output_cross_entropy and not HAVE_TRITON:
+            raise ImportError("fused_output_cross_entropy requires triton.")
+        ######## FlagScale End ########
 
         if self.experimental_attention_variant == "gated_delta_net":
             assert (

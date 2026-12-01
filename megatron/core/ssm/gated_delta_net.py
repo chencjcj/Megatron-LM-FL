@@ -217,6 +217,13 @@ class GatedDeltaNet(MegatronModule):
             self.gated_delta_rule = torch_chunk_gated_delta_rule
         else:
             self.gated_delta_rule = chunk_gated_delta_rule
+        ######## FlagScale Begin ########
+        # The torch fallback expects query/key already expanded to num_value_heads.
+        self.native_gva = (
+            self.config.gdn_native_gva
+            and self.gated_delta_rule is not torch_chunk_gated_delta_rule
+        )
+        ######## FlagScale End ########
 
         # Output layernorm before projection
         self.out_norm = build_module(
@@ -565,7 +572,8 @@ class GatedDeltaNet(MegatronModule):
         query, key = torch.split(query_key, [split_size, split_size], dim=2)
 
         # Expand query and key if needed (grouped query attention)
-        if self.num_value_heads // self.num_key_heads > 1:
+        # FlagScale Modify: skip when the kernel handles grouped value attention natively.
+        if self.num_value_heads // self.num_key_heads > 1 and not self.native_gva:
             repeat_factor = self.num_value_heads // self.num_key_heads
             query = query.repeat_interleave(repeat_factor, dim=2)
             key = key.repeat_interleave(repeat_factor, dim=2)

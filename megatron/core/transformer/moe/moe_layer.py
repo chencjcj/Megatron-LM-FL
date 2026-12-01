@@ -309,7 +309,16 @@ class MoELayer(BaseMoELayer):
                 pg_collection=pg_collection,
             )
         elif config.moe_token_dispatcher_type == "alltoall":
-            self.token_dispatcher = MoEAlltoAllTokenDispatcher(
+            ######## FlagScale Begin ########
+            dispatcher_cls = MoEAlltoAllTokenDispatcher
+            if config.moe_alltoall_dedup:
+                from megatron.core.transformer.moe.token_dispatcher_dedup import (
+                    MoEAlltoAllDedupTokenDispatcher,
+                )
+
+                dispatcher_cls = MoEAlltoAllDedupTokenDispatcher
+            ######## FlagScale End ########
+            self.token_dispatcher = dispatcher_cls(  # FlagScale Modify
                 self.num_local_experts,
                 self.local_expert_indices,
                 config=self.config,

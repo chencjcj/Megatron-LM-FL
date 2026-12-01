@@ -716,6 +716,20 @@ class GPTModel(LanguageModule):
                 )
         sequence_parallel_override = False
 
+        ######## FlagScale Begin ########
+        if (
+            self.config.fused_output_cross_entropy
+            and output_processor is None
+            and labels is not None
+            and inference_context is None
+            and self.training
+            and not self.config.use_mup
+        ):
+            from megatron.core.fusions.triton_cross_entropy import fused_output_cross_entropy
+
+            output_processor = fused_output_cross_entropy
+        ######## FlagScale End ########
+
         if output_processor is not None:
             return output_processor(
                 hidden_states=hidden_states,

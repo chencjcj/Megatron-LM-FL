@@ -258,6 +258,19 @@ class ModelParallelConfig:
        all-reduce calls. Defaults to 4096.
     """
 
+    ######## FlagScale Begin ########
+    fused_output_cross_entropy: bool = False
+    """If True, the GPT training loss computes the output-layer GEMM and the vocab-parallel
+       cross entropy together in row chunks (Triton kernels), so the full logits tensor is
+       never materialized. Backward recomputes each logits chunk. Only applies to the main
+       LM head in training when labels are given; MTP heads keep their own path.
+       Defaults to False.
+    """
+
+    fused_output_cross_entropy_chunk_size: int = 2048
+    """Number of tokens per chunk when fused_output_cross_entropy is enabled."""
+    ######## FlagScale End ########
+
     tp_comm_overlap_disable_qkv: bool = False
     """
        If true, the AllGather -> Gemm overlap for QKV gets disabled
