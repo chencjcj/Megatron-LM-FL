@@ -37,6 +37,15 @@ class PlatformBase(ABC):
     def handles_memory_backpressure(self):
         ...
 
+    ######## FlagScale Begin ########
+    def apply_runtime_patches(self):
+        """Patch third-party libraries (e.g. Transformer-Engine) for this platform.
+
+        Called once before the model is built. No-op unless a platform overrides it.
+        """
+        return None
+
+    ######## FlagScale End ########
     def platform_name(self):
         """Return the ME-FL platform identity, e.g. 'cuda', 'npu', 'kunlunxin'.
 

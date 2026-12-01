@@ -16,6 +16,14 @@ class PlatformMUSA(PlatformBase):
     def __init__(self):
         self._name = 'musa'
 
+    ######## FlagScale Begin ########
+    def apply_runtime_patches(self):
+        """Apply the MUSA Transformer-Engine / fla patches in megatron.plugin.mthreads."""
+        from megatron.plugin.mthreads.runtime_patches import apply_musa_runtime_patches
+
+        apply_musa_runtime_patches()
+
+    ######## FlagScale End ########
     def is_available(self):
         try:
             import torch
