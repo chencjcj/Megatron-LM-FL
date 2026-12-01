@@ -6,6 +6,8 @@ import torch
 import triton
 import triton.language as tl
 
+from megatron.plugin.decorators import overridable  # FlagScale Modify
+
 
 @triton.jit
 def _row_offset(
@@ -231,6 +233,7 @@ class _FusedGatedNorm(torch.autograd.Function):
 
 
 @torch.compiler.disable
+@overridable  # FlagScale Modify
 def fused_gated_norm(
     x: torch.Tensor,
     gate: torch.Tensor,

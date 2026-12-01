@@ -437,6 +437,7 @@ def permute(
     return permuted_input, permuted_probs, sorted_indices, None, tokens_per_expert
 
 
+@overridable  # FlagScale Modify
 def unpermute(
     permuted_tokens: torch.Tensor,
     sorted_indices: torch.Tensor,
@@ -539,6 +540,7 @@ def unpermute(
     return output_tokens.to(dtype=input_dtype)
 
 
+@overridable  # FlagScale Modify
 def sort_chunks_by_idxs(
     input: torch.Tensor,
     split_sizes: torch.Tensor,

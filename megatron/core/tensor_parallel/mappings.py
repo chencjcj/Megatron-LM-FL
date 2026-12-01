@@ -20,6 +20,7 @@ except:
 
 ######## FlagScale Begin ########
 from megatron.plugin.platform import get_platform
+from megatron.plugin.decorators import overridable  # FlagScale Modify
 
 cur_platform = get_platform()
 ######## FlagScale End ########
@@ -164,6 +165,7 @@ def _gather_along_first_dim(input_, group, output_split_sizes=None, use_global_b
     return output
 
 
+@overridable  # FlagScale Modify
 def _reduce_scatter_along_first_dim(input_, group, input_split_sizes=None, use_global_buffer=False):
     """Reduce-scatter the input tensor across model parallel group.
 
