@@ -1,4 +1,5 @@
 # Copyright (c) 2025, NVIDIA CORPORATION and Alibaba PAI. All rights reserved.
+import os  # FlagScale Modify
 from collections import defaultdict
 from typing import Dict
 
@@ -108,6 +109,7 @@ class HybridDeviceOptimizer(torch.optim.Optimizer):
                 grad = getattr(gpu_param, "decoupled_grad", gpu_param.grad)
                 if grad is None:
                     param.requires_grad = False
+                    param.grad = None  # FlagScale Modify
                     continue
 
                 param.requires_grad = False
@@ -115,7 +117,7 @@ class HybridDeviceOptimizer(torch.optim.Optimizer):
                     self.cpu_copy_map_grad[param] = torch.empty(
                         param.shape, dtype=param.dtype, pin_memory=self.pin_cpu_grads, device="cpu"
                     )
-                    param.grad = self.cpu_copy_map_grad[param]
+                param.grad = self.cpu_copy_map_grad[param]  # FlagScale Modify
 
                 self.cpu_copy_map_grad[param].data.copy_(grad, non_blocking=True)
             self._cpu_optimizer_map_data_event[optimizer] = self._d2h_stream.record_event()
@@ -227,6 +229,15 @@ class HybridDeviceOptimizer(torch.optim.Optimizer):
 
         self.cpu_copy_map_grad: Dict[torch.Tensor, torch.Tensor] = defaultdict(torch.Tensor)
         ######## FlagScale Begin ########
+        # Allocate the pinned host grad buffers now instead of in the first step:
+        # pinned host allocation on MUSA fails ("MUSA error: out of memory") once
+        # training has filled device memory, even with plenty of free host RAM.
+        if os.environ.get("FLAGSCALE_PREALLOC_CPU_GRADS", "0") == "1":
+            for optimizer in self.cpu_optimizers:
+                for param in _param_generator(optimizer):
+                    self.cpu_copy_map_grad[param] = torch.empty(
+                        param.shape, dtype=param.dtype, pin_memory=self.pin_cpu_grads, device="cpu"
+                    )
         self._d2h_stream = cur_platform.current_stream()
         self._h2d_stream = cur_platform.current_stream()
         ######## FlagScale End ########
@@ -269,7 +280,9 @@ class HybridDeviceOptimizer(torch.optim.Optimizer):
         for group in self.param_groups:
             params.extend(group["params"])
         params_total_numel = sum([param.numel() for param in params])
-        gpu_params_total_numel = sum([param.numel() for param in params if param.is_cuda])
+        gpu_params_total_numel = sum(
+            [param.numel() for param in params if param.device.type != "cpu"]
+        )  # FlagScale Modify
         cpu_params_total_numel = params_total_numel - gpu_params_total_numel
         offload_threshold = gpu_params_total_numel * offload_fraction
         offload_params_numel = 0
@@ -290,7 +303,7 @@ class HybridDeviceOptimizer(torch.optim.Optimizer):
                 if (
                     getattr(param, "is_offloading_candidate", False)
                     or offload_params_numel < offload_threshold
-                ) and param.is_cuda:
+                ) and param.device.type != "cpu":
                     # If the param is a candidate for offloading and enven if we have not offloaded
                     # enough params, we offload it to CPU.
                     ######## FlagScale End ########
@@ -305,7 +318,7 @@ class HybridDeviceOptimizer(torch.optim.Optimizer):
                     gpu_params_map_cpu_copy[orig_param] = param
                     cpu_copys_map_gpu_param[param] = orig_param
 
-                if param.is_cuda:
+                if param.device.type != "cpu":  # FlagScale Modify
                     gpu_group["params"].append(param)
                 else:
                     cpu_group["params"].append(param)
