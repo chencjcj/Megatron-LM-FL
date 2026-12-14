@@ -44,6 +44,7 @@ from megatron.core.utils import (
 )
 
 ######## FlagScale Begin ########
+from megatron.plugin.decorators import overridable
 from megatron.plugin.platform import get_platform
 
 cur_platform = get_platform()
@@ -684,6 +685,7 @@ class GPTModel(LanguageModule):
             result = result + losses.sum() * 0
         return result.view_as(labels)
 
+    @overridable  # FlagScale Modify
     def _postprocess(
         self,
         hidden_states,

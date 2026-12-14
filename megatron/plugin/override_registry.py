@@ -191,6 +191,56 @@ register(
     impl="megatron.plugin.mthreads.transformer.moe.moe_utils.permute",
     vendor="musa",
 )
+register(
+    target="megatron.core.transformer.moe.moe_utils.sort_chunks_by_idxs",
+    impl="megatron.plugin.mthreads.transformer.moe.moe_utils.sort_chunks_by_idxs",
+    vendor="musa",
+)
+register(
+    target="megatron.core.transformer.moe.moe_utils.unpermute",
+    impl="megatron.plugin.mthreads.transformer.moe.moe_utils.unpermute",
+    vendor="musa",
+)
+register(
+    target="megatron.core.transformer.moe.token_dispatcher.MoEAlltoAllTokenDispatcher",
+    impl="megatron.plugin.mthreads.transformer.moe.token_dispatcher.MoEAlltoAllDedupTokenDispatcher",
+    vendor="musa",
+)
+register(
+    target="megatron.core.fusions.fused_bias_swiglu.swiglu",
+    impl="megatron.plugin.mthreads.fusions.fused_bias_swiglu.swiglu",
+    vendor="musa",
+)
+register(
+    target="megatron.core.fusions.fused_bias_swiglu.bias_swiglu_impl",
+    impl="megatron.plugin.mthreads.fusions.fused_bias_swiglu.bias_swiglu_impl",
+    vendor="musa",
+)
+register(
+    target="megatron.core.fusions.fused_bias_swiglu.weighted_bias_swiglu_impl",
+    impl="megatron.plugin.mthreads.fusions.fused_bias_swiglu.weighted_bias_swiglu_impl",
+    vendor="musa",
+)
+register(
+    target="megatron.core.fusions.fused_cross_entropy.fused_vocab_parallel_cross_entropy",
+    impl="megatron.plugin.mthreads.fusions.fused_cross_entropy.fused_vocab_parallel_cross_entropy",
+    vendor="musa",
+)
+register(
+    target="megatron.core.models.gpt.gpt_model.GPTModel._postprocess",
+    impl="megatron.plugin.mthreads.fusions.fused_cross_entropy.gpt_postprocess",
+    vendor="musa",
+)
+register(
+    target="megatron.core.tensor_parallel.mappings._reduce_scatter_along_first_dim",
+    impl="megatron.plugin.mthreads.tensor_parallel.mappings._reduce_scatter_along_first_dim",
+    vendor="musa",
+)
+register(
+    target="megatron.core.transformer.attention.Attention._apply_output_gate",
+    impl="megatron.plugin.mthreads.transformer.attention.apply_output_gate",
+    vendor="musa",
+)
 
 register(
     target="megatron.core.distributed.fsdp.src.megatron_fsdp.uneven_dtensor.uneven_dtensor_to_full_tensor",

@@ -7,6 +7,7 @@ import torch
 from megatron.core.jit import jit_fuser
 from megatron.core.tensor_parallel.cross_entropy import VocabParallelCrossEntropy
 from megatron.core.tensor_parallel.utils import VocabUtility
+from megatron.plugin.decorators import overridable  # FlagScale Modify
 
 
 @jit_fuser
@@ -133,6 +134,7 @@ class _VocabParallelCrossEntropy(torch.autograd.Function):
         return grad_input, None, None
 
 
+@overridable  # FlagScale Modify
 def fused_vocab_parallel_cross_entropy(vocab_parallel_logits, target, tp_group):
     """
     Performs cross entropy loss when logits are split across tensor parallel ranks
