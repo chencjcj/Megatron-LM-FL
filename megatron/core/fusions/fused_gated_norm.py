@@ -61,8 +61,17 @@ def gated_norm_fwd(
     HEADS: tl.constexpr,
     D: tl.constexpr,
     sequence: tl.int64,
-    X_STRIDES: tl.constexpr,
-    GATE_STRIDES: tl.constexpr,
+    ######## FlagScale Begin ########
+    # Scalar stride constexprs: MUSA Triton 3.2 rejects tuple constexprs.
+    X_S0: tl.constexpr,
+    X_S1: tl.constexpr,
+    X_S2: tl.constexpr,
+    X_S3: tl.constexpr,
+    GATE_S0: tl.constexpr,
+    GATE_S1: tl.constexpr,
+    GATE_S2: tl.constexpr,
+    GATE_S3: tl.constexpr,
+    ######## FlagScale End ########
     X_FLAT_TOKENS: tl.constexpr,
     GATE_FLAT_TOKENS: tl.constexpr,
     BATCH_GRID: tl.constexpr,
@@ -83,7 +92,10 @@ def gated_norm_fwd(
         flat_row = row
     # 64-bit, as the row count times D can pass 2**31.
     off = flat_row.to(tl.int64)[:, None] * D + d[None, :]
-    if X_FLAT_TOKENS and X_STRIDES[1] == HEADS * D and X_STRIDES[2] == D and X_STRIDES[3] == 1:
+    ######## FlagScale Begin ########
+    # Scalar stride constexprs and parenthesized conditions: MUSA triton 3.2 rejects tuple
+    # constexprs and chained boolean operators.
+    if (X_FLAT_TOKENS and X_S1 == HEADS * D) and (X_S2 == D and X_S3 == 1):
         xoff = off
     else:
         xrow = _row_offset(
@@ -91,13 +103,14 @@ def gated_norm_fwd(
             batch,
             sequence,
             HEADS,
-            X_STRIDES[0],
-            X_STRIDES[1],
-            X_STRIDES[2],
+            X_S0,
+            X_S1,
+            X_S2,
             X_FLAT_TOKENS,
             BATCH_GRID,
         )
-        xoff = xrow[:, None] + d[None, :] * X_STRIDES[3]
+        xoff = xrow[:, None] + d[None, :] * X_S3
+    ######## FlagScale End ########
     xv = tl.load(x + xoff, row[:, None] < bound, 0).to(tl.float32)
     w = tl.load(weight + d).to(tl.float32)
     if ZERO_CENTERED:
@@ -105,18 +118,20 @@ def gated_norm_fwd(
     inv = tl.rsqrt(tl.sum(xv * xv, 1) / D + EPS)
     # TE materializes RMSNorm in the activation dtype before FP32 gating.
     norm = (xv * inv[:, None] * w[None, :]).to(x.dtype.element_ty).to(tl.float32)
+    ######## FlagScale Begin ########
     grow = _row_offset(
         row,
         batch,
         sequence,
         HEADS,
-        GATE_STRIDES[0],
-        GATE_STRIDES[1],
-        GATE_STRIDES[2],
+        GATE_S0,
+        GATE_S1,
+        GATE_S2,
         GATE_FLAT_TOKENS,
         BATCH_GRID,
     )
-    goff = grow[:, None] + d[None, :] * GATE_STRIDES[3]
+    goff = grow[:, None] + d[None, :] * GATE_S3
+    ######## FlagScale End ########
     gv = tl.load(gate + goff, row[:, None] < bound, 0).to(tl.float32)
     result = norm * (gv * tl.sigmoid(gv))
     tl.store(out + off, result, row[:, None] < bound)
@@ -137,8 +152,17 @@ def gated_norm_bwd(
     HEADS: tl.constexpr,
     D: tl.constexpr,
     sequence: tl.int64,
-    X_STRIDES: tl.constexpr,
-    GATE_STRIDES: tl.constexpr,
+    ######## FlagScale Begin ########
+    # Scalar stride constexprs: MUSA Triton 3.2 rejects tuple constexprs.
+    X_S0: tl.constexpr,
+    X_S1: tl.constexpr,
+    X_S2: tl.constexpr,
+    X_S3: tl.constexpr,
+    GATE_S0: tl.constexpr,
+    GATE_S1: tl.constexpr,
+    GATE_S2: tl.constexpr,
+    GATE_S3: tl.constexpr,
+    ######## FlagScale End ########
     X_FLAT_TOKENS: tl.constexpr,
     GATE_FLAT_TOKENS: tl.constexpr,
     BATCH_GRID: tl.constexpr,
@@ -160,7 +184,9 @@ def gated_norm_bwd(
         tile = tl.program_id(0)
     # 64-bit, as the row count times D can pass 2**31.
     off = flat_row.to(tl.int64)[:, None] * D + d[None, :]
-    if X_FLAT_TOKENS and X_STRIDES[1] == HEADS * D and X_STRIDES[2] == D and X_STRIDES[3] == 1:
+    ######## FlagScale Begin ########
+    # Parenthesized: older triton frontends (MUSA triton 3.2) reject chained boolean operators.
+    if (X_FLAT_TOKENS and X_S1 == HEADS * D) and (X_S2 == D and X_S3 == 1):
         xoff = off
     else:
         xrow = _row_offset(
@@ -168,13 +194,14 @@ def gated_norm_bwd(
             batch,
             sequence,
             HEADS,
-            X_STRIDES[0],
-            X_STRIDES[1],
-            X_STRIDES[2],
+            X_S0,
+            X_S1,
+            X_S2,
             X_FLAT_TOKENS,
             BATCH_GRID,
         )
-        xoff = xrow[:, None] + d[None, :] * X_STRIDES[3]
+        xoff = xrow[:, None] + d[None, :] * X_S3
+    ######## FlagScale End ########
     xv = tl.load(x + xoff, row[:, None] < bound, 0).to(tl.float32)
     w = tl.load(weight + d).to(tl.float32)
     if ZERO_CENTERED:
@@ -183,18 +210,20 @@ def gated_norm_bwd(
     xn = xv * inv[:, None]
     norm = (xn * w[None, :]).to(x.dtype.element_ty).to(tl.float32)
     grad = tl.load(dy + off, row[:, None] < bound, 0).to(tl.float32)
+    ######## FlagScale Begin ########
     grow = _row_offset(
         row,
         batch,
         sequence,
         HEADS,
-        GATE_STRIDES[0],
-        GATE_STRIDES[1],
-        GATE_STRIDES[2],
+        GATE_S0,
+        GATE_S1,
+        GATE_S2,
         GATE_FLAT_TOKENS,
         BATCH_GRID,
     )
-    goff = grow[:, None] + d[None, :] * GATE_STRIDES[3]
+    goff = grow[:, None] + d[None, :] * GATE_S3
+    ######## FlagScale End ########
     gv = tl.load(gate + goff, row[:, None] < bound, 0).to(tl.float32)
     sig = tl.sigmoid(gv)
     grad_norm = (grad * (gv * sig)).to(x.dtype.element_ty).to(tl.float32)
@@ -258,8 +287,16 @@ def forward_impl(
         HEADS=heads,
         D=d,
         sequence=sequence,
-        X_STRIDES=x_strides,
-        GATE_STRIDES=gate_strides,
+        ######## FlagScale Begin ########
+        X_S0=x_strides[0],
+        X_S1=x_strides[1],
+        X_S2=x_strides[2],
+        X_S3=x_strides[3],
+        GATE_S0=gate_strides[0],
+        GATE_S1=gate_strides[1],
+        GATE_S2=gate_strides[2],
+        GATE_S3=gate_strides[3],
+        ######## FlagScale End ########
         X_FLAT_TOKENS=x_flat,
         GATE_FLAT_TOKENS=gate_flat,
         BATCH_GRID=batch_grid,
@@ -306,8 +343,16 @@ def backward_impl(
         HEADS=heads,
         D=d,
         sequence=sequence,
-        X_STRIDES=x_strides,
-        GATE_STRIDES=gate_strides,
+        ######## FlagScale Begin ########
+        X_S0=x_strides[0],
+        X_S1=x_strides[1],
+        X_S2=x_strides[2],
+        X_S3=x_strides[3],
+        GATE_S0=gate_strides[0],
+        GATE_S1=gate_strides[1],
+        GATE_S2=gate_strides[2],
+        GATE_S3=gate_strides[3],
+        ######## FlagScale End ########
         X_FLAT_TOKENS=x_flat,
         GATE_FLAT_TOKENS=gate_flat,
         BATCH_GRID=batch_grid,
@@ -362,7 +407,7 @@ def validate_gated_norm(module: torch.nn.Module, x: torch.Tensor, gate: torch.Te
         raise ValueError(prefix + "SiLU/Swish activation.")
     if type(module.out_norm).__name__ != "RMSNorm":
         raise ValueError(prefix + "an RMSNorm output normalization module.")
-    if not x.is_cuda or x.dtype not in (torch.bfloat16, torch.float16):
+    if x.device.type == "cpu" or x.dtype not in (torch.bfloat16, torch.float16):  # FlagScale Modify
         raise ValueError(prefix + "CUDA BF16 or FP16 core attention output.")
     if x.ndim != 4 or gate.shape != x.shape:
         raise ValueError(prefix + "matching output and gate shapes [batch, sequence, heads, dim].")
