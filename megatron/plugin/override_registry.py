@@ -185,6 +185,13 @@ register(
 )
 
 
+
+# MUSA: Optimize attention and gated delta network training.
+register(
+    target="megatron.core.transformer.attention.Attention._apply_output_gate",
+    impl="megatron.plugin.mthreads.transformer.attention.apply_output_gate",
+    vendor="musa",
+)
 # MUSA compatibility overrides follow the same lazy registration as Ascend.
 register(
     target="megatron.core.transformer.moe.moe_utils.permute",
