@@ -16,9 +16,25 @@ class PlatformMUSA(PlatformBase):
     def __init__(self):
         self._name = 'musa'
 
+    ######## FlagScale Begin ########
+    def preallocate_cpu_grads(self) -> bool:
+        """Whether hybrid offload should allocate host gradients before training."""
+        from megatron.plugin.mthreads._env import env_flag
+
+        return env_flag("MG_FL_MUSA_PREALLOC_CPU_GRADS")
+
+    def apply_runtime_patches(self) -> None:
+        """Apply MUSA TransformerEngine / fla / collective runtime patches."""
+        from megatron.plugin.mthreads.runtime import apply_musa_runtime_patches
+
+        apply_musa_runtime_patches()
+
+    ######## FlagScale End ########
+
     def is_available(self):
         try:
             import torch
+
             # Determine if we are on a MUSA device
             if torch.musa.device_count() > 0 and torch.musa.is_available():
                 return True

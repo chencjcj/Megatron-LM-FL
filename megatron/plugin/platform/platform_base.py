@@ -37,6 +37,21 @@ class PlatformBase(ABC):
     def handles_memory_backpressure(self):
         ...
 
+    ######## FlagScale Begin ########
+    def preallocate_cpu_grads(self) -> bool:
+        """Whether hybrid offload should allocate host gradients before training."""
+        return False
+
+    def apply_runtime_patches(self) -> None:
+        """Patch third-party libraries (e.g. Transformer-Engine, fla) for this platform.
+
+        Called during ``initialize_megatron()`` (and safe to call earlier). No-op unless
+        a platform overrides it.
+        """
+        return None
+
+    ######## FlagScale End ########
+
     def platform_name(self):
         """Return the ME-FL platform identity, e.g. 'cuda', 'npu', 'kunlunxin'.
 
