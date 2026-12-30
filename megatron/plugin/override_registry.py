@@ -192,6 +192,23 @@ register(
     vendor="musa",
 )
 
+
+# MUSA: Deduplicate MoE dispatch and optimize token routing.
+register(
+    target="megatron.core.transformer.moe.moe_utils.sort_chunks_by_idxs",
+    impl="megatron.plugin.mthreads.transformer.moe.moe_utils.sort_chunks_by_idxs",
+    vendor="musa",
+)
+register(
+    target="megatron.core.transformer.moe.moe_utils.unpermute",
+    impl="megatron.plugin.mthreads.transformer.moe.moe_utils.unpermute",
+    vendor="musa",
+)
+register(
+    target="megatron.core.transformer.moe.token_dispatcher.MoEAlltoAllTokenDispatcher",
+    impl="megatron.plugin.mthreads.transformer.moe.token_dispatcher.MoEAlltoAllDedupTokenDispatcher",
+    vendor="musa",
+)
 register(
     target="megatron.core.distributed.fsdp.src.megatron_fsdp.uneven_dtensor.uneven_dtensor_to_full_tensor",
     impl="megatron.plugin.mthreads.distributed.fsdp.uneven_dtensor.uneven_dtensor_to_full_tensor",

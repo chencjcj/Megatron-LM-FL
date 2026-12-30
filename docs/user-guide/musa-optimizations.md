@@ -38,6 +38,18 @@ disables the option even when its default comes from the preset.
 Private library APIs are version sensitive. Record dependency versions alongside
 results and recheck compatibility after upgrading Transformer Engine.
 
+## MoE routing
+
+| Variable | Default | Purpose / restrictions |
+| --- | --- | --- |
+| `MG_FL_MUSA_MOE_DEDUP_A2A` | off | Send each token once per destination EP rank. Requires expert TP=1, EP>1, no capacity/drop-and-pad, no permutation fusion or quantization padding. |
+| `MG_FL_MUSA_MOE_DEDUP_GATHER_SUM` | off | Triton CSR expand/sum helpers for the deduplicated dispatcher; requires Triton. |
+| `MG_FL_MUSA_MOE_GATHER_UNPERMUTE` | off | Gather/FP32-sum unpermute for supported uniform-top-k inputs; unsupported modes delegate to core. |
+
+- The dedup dispatcher initializes shared experts on the original unpermuted input.
+  Lifecycle/gradient probe tests do not substitute for an end-to-end run with real
+  `SharedExpertMLP` stream overlap.
+
 ## Regression tests
 
 Run the plugin tests on two MUSA devices from the repository root:

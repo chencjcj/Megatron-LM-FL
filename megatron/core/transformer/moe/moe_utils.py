@@ -455,6 +455,7 @@ def permute(
     return permuted_input, permuted_probs, sorted_indices, None, tokens_per_expert
 
 
+@overridable  # FlagScale Modify
 def unpermute(
     permuted_tokens: torch.Tensor,
     sorted_indices: torch.Tensor,
@@ -557,6 +558,7 @@ def unpermute(
     return output_tokens.to(dtype=input_dtype)
 
 
+@overridable  # FlagScale Modify
 def sort_chunks_by_idxs(
     input: torch.Tensor,
     split_sizes: torch.Tensor,
@@ -693,6 +695,11 @@ def pad_routing_map(routing_map: torch.Tensor, pad_multiple: int) -> torch.Tenso
 
     routing_map = routing_map.transpose(0, 1)
     return routing_map
+
+
+def _topk_routing_map(logits: torch.Tensor, top_indices: torch.Tensor) -> torch.Tensor:
+    """Materialize the boolean route mask for both dispatch and auxiliary loss."""
+    return torch.zeros_like(logits).int().scatter(1, top_indices, 1).bool()
 
 
 def topk_routing_with_score_function(
@@ -860,7 +867,7 @@ def topk_routing_with_score_function(
     else:
         # TODO Try using element-wise operations instead of scatter?
         routing_probs = torch.zeros_like(logits).scatter(1, top_indices, probs)
-        routing_map = torch.zeros_like(logits).int().scatter(1, top_indices, 1).bool()
+        routing_map = _topk_routing_map(logits, top_indices)
 
     return routing_probs, routing_map
 
@@ -913,7 +920,7 @@ def compute_routing_scores_for_aux_loss(
             raise ValueError(f"Invalid score_function: {score_function}")
 
         _, top_indices = torch.topk(scores, k=topk, dim=1)
-        routing_map = torch.zeros_like(logits).int().scatter(1, top_indices, 1).bool()
+        routing_map = _topk_routing_map(logits, top_indices)
 
     # Apply padding mask to scores if provided
     if padding_mask is not None:
