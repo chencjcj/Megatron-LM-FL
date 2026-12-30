@@ -76,6 +76,33 @@ register(
     vendor="kunlunxin",
 )
 
+
+# MUSA: Fuse SwiGLU and vocabulary-parallel cross entropy.
+register(
+    target="megatron.core.fusions.fused_bias_swiglu.swiglu",
+    impl="megatron.plugin.mthreads.fusions.fused_bias_swiglu.swiglu",
+    vendor="musa",
+)
+register(
+    target="megatron.core.fusions.fused_bias_swiglu.bias_swiglu_impl",
+    impl="megatron.plugin.mthreads.fusions.fused_bias_swiglu.bias_swiglu_impl",
+    vendor="musa",
+)
+register(
+    target="megatron.core.fusions.fused_bias_swiglu.weighted_bias_swiglu_impl",
+    impl="megatron.plugin.mthreads.fusions.fused_bias_swiglu.weighted_bias_swiglu_impl",
+    vendor="musa",
+)
+register(
+    target="megatron.core.fusions.fused_cross_entropy.fused_vocab_parallel_cross_entropy",
+    impl="megatron.plugin.mthreads.fusions.fused_cross_entropy.fused_vocab_parallel_cross_entropy",
+    vendor="musa",
+)
+register(
+    target="megatron.core.models.gpt.gpt_model.GPTModel._postprocess",
+    impl="megatron.plugin.mthreads.fusions.fused_cross_entropy.gpt_postprocess",
+    vendor="musa",
+)
 # =============================================================================
 # Transformer - embeddings.rope_utils
 # =============================================================================

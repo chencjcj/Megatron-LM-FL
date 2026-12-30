@@ -19,6 +19,21 @@ zero-centered RMSNorm, empty extra state, empty GEMM bias, GroupedLinear's optio
 memory monitor, and saved userbuffer views. Optional dependencies may be unavailable;
 inspect startup logs to confirm which adapters were installed.
 
+## Fused operators
+
+| Variable | Default | Purpose / restrictions |
+| --- | --- | --- |
+| `MG_FL_MUSA_CE_IMPL` | `native` | `native`, `triton`, or `fused_output`; fused output computes projection/CE in row chunks during supported training postprocessing. |
+| `MG_FL_MUSA_CE_CHUNK_ROWS` | `2048` | Positive integer; smaller chunks reduce logits memory but add launches. |
+| `MG_FL_MUSA_TRITON_SWIGLU` | preset | Triton unweighted SwiGLU when supported. |
+| `MG_FL_MUSA_TRITON_WEIGHTED_SWIGLU` | off | Enable weighted SwiGLU separately (also enables the common SwiGLU helper). |
+
+- Triton CE backward preserves caller-owned logits. Fused-output CE may still reuse its private, freshly
+  recomputed chunk buffer in backward; that buffer is not shared with the caller.
+- Fused-output CE is training-only, requires labels, and does not replace a caller's
+  output processor, deferred embedding wgrad, gathered output or inference/muP paths. Test sequence parallelism, tied
+  output weights, and the actual tensor-parallel group used by the workload.
+
 ## Environment variables
 
 `MG_FL_MUSA_PROFILE=s5000_moe` selects experimental BF16 defaults for available
