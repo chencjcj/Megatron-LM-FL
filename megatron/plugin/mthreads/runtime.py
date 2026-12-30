@@ -6,6 +6,8 @@ Called lazily from ``PlatformMUSA.apply_runtime_patches()`` (invoked during
 idempotent.
 """
 
+from megatron.plugin.mthreads._env import env_flag, s5000_opt_enabled
+
 
 def apply_musa_runtime_patches() -> None:
     """Apply MUSA compatibility and opt-in throughput patches. Idempotent."""
@@ -30,6 +32,12 @@ def apply_musa_runtime_patches() -> None:
     apply_musa_te_fix_empty_bias_patch()
     apply_musa_ub_saved_ln_out_fix()
     apply_musa_ub_skip_patch()
+
+    # TE communicators must be patched after the compatibility adapters.
+    if env_flag("MG_FL_MUSA_SERIAL_TP_COMM", s5000_opt_enabled()):
+        from megatron.plugin.mthreads.distributed.collectives import apply_musa_serial_tp_comm_patch
+
+        apply_musa_serial_tp_comm_patch()
 
 
 __all__ = ["apply_musa_runtime_patches"]

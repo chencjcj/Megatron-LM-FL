@@ -38,6 +38,10 @@ class PlatformBase(ABC):
         ...
 
     ######## FlagScale Begin ########
+    def preallocate_cpu_grads(self) -> bool:
+        """Whether hybrid offload should allocate host gradients before training."""
+        return False
+
     def apply_runtime_patches(self) -> None:
         """Patch third-party libraries (e.g. Transformer-Engine, fla) for this platform.
 

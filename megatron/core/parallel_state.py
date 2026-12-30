@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 from megatron.core.inference.symmetric_memory import SymmetricMemoryManager
+from megatron.plugin.decorators import overridable  # FlagScale Modify
 from megatron.plugin.hetero.parallel_context import get_parallel_context  # FlagScale Modify
 
 from .utils import GlobalMemoryBuffer, is_torch_min_version
@@ -572,6 +573,7 @@ def overwrite_nccl_comm_cfgs(nccl_comm_cfgs, pg_name, key_value_pair):
 
 
 # pylint: disable=C0301
+@overridable  # FlagScale Modify
 def initialize_model_parallel(
     tensor_model_parallel_size: int = 1,
     pipeline_model_parallel_size: int = 1,

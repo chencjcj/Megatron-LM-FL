@@ -49,3 +49,13 @@ python -m torch.distributed.run --standalone --nproc-per-node=2 -m pytest \
 
 The CPU tests use mock libraries and Torch reference implementations. They do not
 validate Triton kernels, distributed collectives or training throughput.
+
+## Distributed training and offload
+
+| Variable | Default | Purpose / restrictions |
+| --- | --- | --- |
+| `MG_FL_MUSA_EAGER_COMM_INIT` | off | Communicator warmup; includes startup cost, not just steady-state timing. |
+| `MG_FL_MUSA_SERIAL_TP_COMM` | preset | Force supported TE TP collectives synchronous; may improve stability but can reduce overlap. |
+| `MG_FL_MUSA_PREALLOC_CPU_GRADS` | off | Preallocate host gradient buffers for hybrid CPU offload. Uses the optimizer's pinned-memory setting. This option accepts `1`. |
+
+`FLAGSCALE_PREALLOC_CPU_GRADS` is the legacy alias for `MG_FL_MUSA_PREALLOC_CPU_GRADS`.

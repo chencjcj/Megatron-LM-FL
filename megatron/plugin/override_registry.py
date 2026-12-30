@@ -204,6 +204,18 @@ register(
     vendor="musa",
 )
 
+
+# MUSA: Support uneven reduce-scatter, communicator warmup and CPU offload.
+register(
+    target="megatron.core.parallel_state.initialize_model_parallel",
+    impl="megatron.plugin.mthreads.distributed.collectives.initialize_model_parallel",
+    vendor="musa",
+)
+register(
+    target="megatron.core.tensor_parallel.mappings._reduce_scatter_along_first_dim",
+    impl="megatron.plugin.mthreads.tensor_parallel.mappings._reduce_scatter_along_first_dim",
+    vendor="musa",
+)
 # Shared FSDP optimizer compatibility and MetaX graph stream policy.
 register(
     target="megatron.core.distributed.fsdp.src.megatron_fsdp.fully_shard._configure_optimizer_for_dtensor_meshes",

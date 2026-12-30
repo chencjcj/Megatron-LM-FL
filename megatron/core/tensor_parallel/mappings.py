@@ -19,6 +19,7 @@ except:
     dist_reduce_scatter_func = torch.distributed._reduce_scatter_base
 
 ######## FlagScale Begin ########
+from megatron.plugin.decorators import overridable
 from megatron.plugin.platform import get_platform
 
 cur_platform = get_platform()
@@ -164,6 +165,7 @@ def _gather_along_first_dim(input_, group, output_split_sizes=None, use_global_b
     return output
 
 
+@overridable  # FlagScale Modify
 def _reduce_scatter_along_first_dim(input_, group, input_split_sizes=None, use_global_buffer=False):
     """Reduce-scatter the input tensor across model parallel group.
 
