@@ -1,0 +1,35 @@
+# Copyright (c) 2026, BAAI. All rights reserved.
+"""Centralized MUSA runtime patches for third-party libraries (MT-TE, fla, MCCL).
+
+Called lazily from ``PlatformMUSA.apply_runtime_patches()`` (invoked during
+``initialize_megatron()`` or explicitly by callers). All patch functions are
+idempotent.
+"""
+
+
+def apply_musa_runtime_patches() -> None:
+    """Apply MUSA compatibility and opt-in throughput patches. Idempotent."""
+    # Each installer guards its own targets. A previous call may have run
+    # before optional dependencies exposed all their entry points.
+
+    from megatron.plugin.mthreads.extensions.transformer_engine import (
+        apply_musa_te_extra_state_patch,
+        apply_musa_te_fix_empty_bias_patch,
+        apply_musa_te_grouped_linear_patch,
+        apply_musa_te_layernorm_patch,
+        apply_musa_te_rmsnorm_zero_centered_patch,
+        apply_musa_ub_saved_ln_out_fix,
+        apply_musa_ub_skip_patch,
+    )
+
+    # Always-on MT-TE compatibility fixes.
+    apply_musa_te_grouped_linear_patch()
+    apply_musa_te_layernorm_patch()
+    apply_musa_te_rmsnorm_zero_centered_patch()
+    apply_musa_te_extra_state_patch()
+    apply_musa_te_fix_empty_bias_patch()
+    apply_musa_ub_saved_ln_out_fix()
+    apply_musa_ub_skip_patch()
+
+
+__all__ = ["apply_musa_runtime_patches"]

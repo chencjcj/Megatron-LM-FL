@@ -56,9 +56,15 @@ def initialize_megatron(
     if not allow_no_cuda:
         # Make sure a supported accelerator platform is available.
         # (fork: CUDA assert generalized to registered FlagOS platforms -- musa/npu/etc.)
-        from megatron.plugin.platform.platform_manager import is_current_platform_supported
+        from megatron.plugin.platform.platform_manager import (
+            get_platform,
+            is_current_platform_supported,
+        )
 
         assert is_current_platform_supported(), "Megatron requires CUDA or a supported FlagOS platform."
+        ######## FlagScale Begin ########
+        get_platform().apply_runtime_patches()
+        ######## FlagScale End ########
 
     args = get_args()
 
